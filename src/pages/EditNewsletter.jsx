@@ -11,6 +11,7 @@ export default function EditNewsletter() {
   const { user } = useUser();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [sending, setSending] = useState(false);
   const [newsletter, setNewsletter] = useState(null);
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
@@ -107,6 +108,54 @@ export default function EditNewsletter() {
     }
 
     saveNewsletter('scheduled');
+  };
+
+  const sendNow = async () => {
+    if (!confirm('Are you sure you want to send this newsletter now to all active subscribers?')) {
+      return;
+    }
+
+    // First save the newsletter
+    if (!title.trim()) {
+      alert('Please enter a title');
+      return;
+    }
+
+    setSending(true);
+    try {
+      // Update newsletter content first
+      const { error: updateError } = await insforge.database
+        .from('newsletters')
+        .update({
+          title: title.trim(),
+          content: { html: content },
+          html_content: content,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', id);
+
+      if (updateError) throw updateError;
+
+      // Call the send-newsletter function
+      const { data, error } = await insforge.functions.invoke('send-newsletter', {
+        body: { newsletterId: id }
+      });
+
+      if (error) throw error;
+
+      if (data.error) {
+        alert(data.error + (data.message ? '\n' + data.message : ''));
+        return;
+      }
+
+      alert(`Newsletter sent successfully to ${data.sentCount} subscribers!`);
+      navigate('/newsletters');
+    } catch (error) {
+      console.error('Error sending newsletter:', error);
+      alert('Failed to send newsletter: ' + (error.message || 'Unknown error'));
+    } finally {
+      setSending(false);
+    }
   };
 
   if (loading) {
@@ -278,17 +327,44 @@ export default function EditNewsletter() {
         </button>
         
         {newsletter.status !== 'sent' && (
-          <button
-            onClick={() => saveNewsletter('draft')}
-            disabled={saving}
-            className="btn"
-            style={{
-              backgroundColor: '#6b7280',
-              color: 'white'
-            }}
-          >
-            {saving ? 'Saving...' : 'Save Changes'}
-          </button>
+          <>
+            <button
+              onClick={() => saveNewsletter('draft')}
+              disabled={saving || sending}
+              className="btn"
+              style={{
+                backgroundColor: '#6b7280',
+                color: 'white'
+              }}
+            >
+              {saving ? 'Saving...' : 'Save Changes'}
+            </button>
+
+            <button
+              onClick={sendNow}
+              disabled={saving || sending}
+              className="btn"
+              style={{
+                backgroundColor: '#10b981',
+                color: 'white',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.5rem'
+              }}
+            >
+              {sending ? (
+                <>
+                  <Loader size={20} className="animate-spin" />
+                  Sending...
+                </>
+              ) : (
+                <>
+                  <Send size={20} />
+                  Send Now
+                </>
+              )}
+            </button>
+          </>
         )}
       </div>
     </div>

@@ -2,17 +2,22 @@ import { useState, useEffect } from 'react';
 import { useUser } from '@insforge/react';
 import { insforge } from '../lib/insforge';
 import { Link } from 'react-router-dom';
-import { Plus, Search, Mail, Trash2 } from 'lucide-react';
+import { Plus, Search, Mail, Trash2, Send } from 'lucide-react';
+import SendNewsletterModal from '../components/SendNewsletterModal';
 
 export default function Newsletters() {
   const { user } = useUser();
   const [newsletters, setNewsletters] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const [sendModalOpen, setSendModalOpen] = useState(false);
+  const [selectedNewsletter, setSelectedNewsletter] = useState(null);
+  const [subscribers, setSubscribers] = useState([]);
 
   useEffect(() => {
     if (user) {
       loadNewsletters();
+      loadSubscribers();
     }
   }, [user]);
 
@@ -31,6 +36,26 @@ export default function Newsletters() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const loadSubscribers = async () => {
+    try {
+      const { data, error } = await insforge.database
+        .from('subscribers')
+        .select('*')
+        .eq('user_id', user.id)
+        .eq('status', 'active');
+
+      if (error) throw error;
+      setSubscribers(data || []);
+    } catch (error) {
+      console.error('Error loading subscribers:', error);
+    }
+  };
+
+  const handleSendNewsletter = (newsletter) => {
+    setSelectedNewsletter(newsletter);
+    setSendModalOpen(true);
   };
 
   const deleteNewsletter = async (id) => {
@@ -104,7 +129,9 @@ export default function Newsletters() {
               padding: '0.75rem 1rem 0.75rem 3rem',
               border: '1px solid #e5e7eb',
               borderRadius: '0.5rem',
-              fontSize: '1rem'
+              fontSize: '1rem',
+              backgroundColor: '#ffffff',
+              color: '#111827'
             }}
           />
         </div>
@@ -136,16 +163,24 @@ export default function Newsletters() {
                 key={newsletter.id}
                 newsletter={newsletter}
                 onDelete={deleteNewsletter}
+                onSend={handleSendNewsletter}
               />
             ))}
           </div>
         )}
       </div>
+
+      <SendNewsletterModal
+        isOpen={sendModalOpen}
+        onClose={() => setSendModalOpen(false)}
+        newsletter={selectedNewsletter}
+        subscribers={subscribers}
+      />
     </div>
   );
 }
 
-function NewsletterCard({ newsletter, onDelete }) {
+function NewsletterCard({ newsletter, onDelete, onSend }) {
   const getStatusBadge = (status) => {
     const statusConfig = {
       draft: { label: 'Draft', className: 'badge badge-warning' },
@@ -186,6 +221,21 @@ function NewsletterCard({ newsletter, onDelete }) {
       </div>
 
       <div style={{ display: 'flex', gap: '0.5rem' }}>
+        <button
+          onClick={() => onSend(newsletter)}
+          className="btn"
+          style={{
+            backgroundColor: '#dbeafe',
+            color: '#2563eb',
+            padding: '0.5rem 1rem',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.5rem'
+          }}
+        >
+          <Send size={16} />
+          Send
+        </button>
         <Link to={`/newsletters/${newsletter.id}/edit`}>
           <button className="btn btn-secondary" style={{ padding: '0.5rem 1rem' }}>
             Edit

@@ -141,6 +141,8 @@ button:focus-visible {
   border: 1px solid #d1d5db;
   border-radius: 0.5rem;
   font-size: 1rem;
+  background-color: #ffffff;
+  color: #111827;
 }
 
 .input:focus {

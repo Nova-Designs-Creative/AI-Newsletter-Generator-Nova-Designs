@@ -181,7 +181,9 @@ export default function Subscribers() {
               padding: '0.75rem 1rem 0.75rem 3rem',
               border: '1px solid #e5e7eb',
               borderRadius: '0.5rem',
-              fontSize: '1rem'
+              fontSize: '1rem',
+              backgroundColor: '#ffffff',
+              color: '#111827'
             }}
           />
         </div>
